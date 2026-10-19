@@ -24,4 +24,11 @@
 -- performed outlier analysis for TransactionAmt
 -- analysed inconsistent data. Documented the (outlier, incconsistent data) findings in data_cleaning report. -> hence completed phase 5
 
+27/09/26
+-- performed 4 different visualizations
+-- wrote inferences for each visualizations
 
+19/10/26
+-- performed 6 different visualizations
+-- wrote inferences for each visualizations
+-- generated eda report -> thereby completing phase 6
