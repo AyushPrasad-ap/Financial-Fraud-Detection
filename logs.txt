@@ -32,3 +32,15 @@
 -- performed 6 different visualizations
 -- wrote inferences for each visualizations
 -- generated eda report -> thereby completing phase 6
+
+21/10/26
+-- Modified src/data/split.py to actually return the train/validation/test splits
+-- written tests for splitting related functions.
+-- Validated all tests using pytest. All passed.
+
+22/10/26
+-- Built Baseline 0
+
+23/10/26
+-- Built Baseline 1
+-- 

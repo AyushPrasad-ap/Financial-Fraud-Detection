@@ -18,28 +18,31 @@ TEST_RATIO = 0.15
 
 
 def validate_ratios() -> None:
-    """Ensure the split ratios sum to 1."""
+    """Ensure the configured split ratios sum to 1."""
     total = TRAIN_RATIO + VALIDATION_RATIO + TEST_RATIO
 
     if abs(total - 1.0) > 1e-9:
         raise ValueError(f"Split ratios must sum to 1.0, got {total:.6f}")
 
 
-def create_temporal_split() -> None:
-    """Create and document a chronological train/validation/test split."""
+def split_dataframe_chronologically(
+    df: pd.DataFrame,
+) -> dict[str, pd.DataFrame]:
+    """Return train, validation, and test DataFrames using the project split policy.
 
+    The input is sorted by ``TransactionDT`` and split with the configured
+    70% / 15% / 15% ratios. This function does not read or write files, so it
+    can be reused from notebooks, scripts, and tests without duplicating logic.
+    """
     validate_ratios()
 
-    if not INPUT_PATH.exists():
-        raise FileNotFoundError(f"Missing merged dataset: {INPUT_PATH}")
+    if not isinstance(df, pd.DataFrame):
+        raise TypeError("df must be a pandas DataFrame.")
 
-    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
-
-    print("Loading merged dataset...")
-    df = pd.read_csv(INPUT_PATH)
+    if df.empty:
+        raise ValueError("Cannot split an empty dataset.")
 
     required_columns = {"TransactionID", "TransactionDT", "isFraud"}
-
     missing_columns = required_columns - set(df.columns)
 
     if missing_columns:
@@ -51,26 +54,43 @@ def create_temporal_split() -> None:
     if df["TransactionID"].duplicated().any():
         raise ValueError("TransactionID is not unique.")
 
-    print("Sorting chronologically...")
-    df = df.sort_values("TransactionDT").reset_index(drop=True)
-
-    n_rows = len(df)
+    ordered_df = df.sort_values("TransactionDT").reset_index(drop=True)
+    n_rows = len(ordered_df)
 
     train_end = int(n_rows * TRAIN_RATIO)
     validation_end = int(n_rows * (TRAIN_RATIO + VALIDATION_RATIO))
 
-    train = df.iloc[:train_end]
-    validation = df.iloc[train_end:validation_end]
-    test = df.iloc[validation_end:]
-
     splits = {
-        "train": train,
-        "validation": validation,
-        "test": test,
+        "train": ordered_df.iloc[:train_end].copy(),
+        "validation": ordered_df.iloc[train_end:validation_end].copy(),
+        "test": ordered_df.iloc[validation_end:].copy(),
     }
 
-    summary = []
+    empty_splits = [name for name, split_df in splits.items() if split_df.empty]
+    if empty_splits:
+        raise ValueError(
+            "Dataset is too small to create non-empty chronological splits: "
+            f"{empty_splits}"
+        )
 
+    return splits
+
+
+def create_temporal_split() -> None:
+    """Create the chronological split report using the reusable split function."""
+    if not INPUT_PATH.exists():
+        raise FileNotFoundError(f"Missing merged dataset: {INPUT_PATH}")
+
+    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+
+    print("Loading merged dataset...")
+    df = pd.read_csv(INPUT_PATH)
+
+    print("Creating chronological splits...")
+    splits = split_dataframe_chronologically(df)
+    n_rows = len(df)
+
+    summary = []
     for name, split_df in splits.items():
         summary.append(
             {
@@ -86,7 +106,8 @@ def create_temporal_split() -> None:
 
     summary_df = pd.DataFrame(summary)
 
-    report = dedent("""
+    report = dedent(
+        """
         # Train / Validation / Test Split Strategy
 
         ## 1. Objective
@@ -109,7 +130,8 @@ def create_temporal_split() -> None:
 
         | Split | Rows | Percentage | TransactionDT Min | TransactionDT Max | Fraud Count | Fraud Rate |
         |---|---:|---:|---:|---:|---:|---:|
-    """).lstrip()
+        """
+    ).lstrip()
 
     for row in summary:
         report += (
@@ -123,88 +145,90 @@ def create_temporal_split() -> None:
         )
 
     report += (
-        dedent("""
-        
-        ## 4. Validation Strategy
+        dedent(
+            """
 
-        The project uses two evaluation layers:
+            ## 4. Validation Strategy
 
-        1. A final chronological holdout consisting of the last 15% of transactions.
-        2. Temporal cross-validation performed inside the training period.
+            The project uses two evaluation layers:
 
-        The final test set must remain untouched during:
+            1. A final chronological holdout consisting of the last 15% of transactions.
+            2. Temporal cross-validation performed inside the training period.
 
-        - feature selection
-        - model selection
-        - hyperparameter tuning
-        - threshold selection
-        - preprocessing design decisions
+            The final test set must remain untouched during:
 
-        ## 5. Temporal Cross-Validation
+            - feature selection
+            - model selection
+            - hyperparameter tuning
+            - threshold selection
+            - preprocessing design decisions
 
-        After the final holdout is established, temporal cross-validation will be performed within the training period using expanding historical windows.
+            ## 5. Temporal Cross-Validation
 
-        Conceptually:
+            After the final holdout is established, temporal cross-validation will be performed within the training period using expanding historical windows.
 
-        ```text
-        Fold 1:
-        TRAIN ───────────────► VALID
+            Conceptually:
 
-        Fold 2:
-        TRAIN ─────────────────────► VALID
+            ```text
+            Fold 1:
+            TRAIN ───────────────► VALID
 
-        Fold 3:
-        TRAIN ───────────────────────────────► VALID
+            Fold 2:
+            TRAIN ─────────────────────► VALID
 
-        Fold 4:
-        TRAIN ───────────────────────────────────────► VALID
-        ```
+            Fold 3:
+            TRAIN ───────────────────────────────► VALID
 
-        This allows the project to evaluate whether model performance remains stable as the temporal horizon moves forward.
+            Fold 4:
+            TRAIN ───────────────────────────────────────► VALID
+            ```
 
-        ## 6. Leakage Prevention
+            This allows the project to evaluate whether model performance remains stable as the temporal horizon moves forward.
 
-        All learned preprocessing and feature statistics must be fitted only using the historical data available to the corresponding training portion.
+            ## 6. Leakage Prevention
 
-        Examples include:
+            All learned preprocessing and feature statistics must be fitted only using the historical data available to the corresponding training portion.
 
-        - imputation statistics
-        - scaling parameters
-        - category mappings
-        - frequency encoding
-        - target encoding
-        - historical behavioral features
-        - resampling
+            Examples include:
 
-        Future observations and labels must not influence earlier predictions.
+            - imputation statistics
+            - scaling parameters
+            - category mappings
+            - frequency encoding
+            - target encoding
+            - historical behavioral features
+            - resampling
 
-        ## 7. Advanced Robustness Check
+            Future observations and labels must not influence earlier predictions.
 
-        Because IEEE-CIS does not provide a clean customer identifier, a later optional experiment may construct a proxy entity key from selected card, address, and email-related fields.
+            ## 7. Advanced Robustness Check
 
-        This experiment is intended to measure entity overlap across temporal splits.
+            Because IEEE-CIS does not provide a clean customer identifier, a later optional experiment may construct a proxy entity key from selected card, address, and email-related fields.
 
-        It must not be interpreted as true customer-level generalization because the original dataset does not provide a clean customer identifier.
+            This experiment is intended to measure entity overlap across temporal splits.
 
-        ## 8. Conclusion
+            It must not be interpreted as true customer-level generalization because the original dataset does not provide a clean customer identifier.
 
-        The final evaluation design is intentionally chronological:
+            ## 8. Conclusion
 
-        ```text
-        PAST                                              FUTURE
+            The final evaluation design is intentionally chronological:
 
-        |---------------- TRAIN ----------------|-- VAL --|-- TEST --|
-                         70%                       15%        15%
-        ```
+            ```text
+            PAST                                              FUTURE
 
-        The final test set represents the latest transaction period and will be reserved for the final unseen evaluation.
-    """).strip()
+            |---------------- TRAIN ----------------|-- VAL --|-- TEST --|
+                             70%                       15%        15%
+            ```
+
+            The final test set represents the latest transaction period and will be reserved for the final unseen evaluation.
+            """
+        ).strip()
         + "\n"
     )
 
     REPORT_PATH.write_text(report, encoding="utf-8")
 
-    print("\nTemporal split created successfully.")
+    print("\nTemporal split report generated successfully.")
     print(summary_df.to_string(index=False))
     print(f"\nReport written to: {REPORT_PATH}")
 
