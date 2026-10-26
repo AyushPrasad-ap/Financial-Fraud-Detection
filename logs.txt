@@ -54,3 +54,7 @@
 -- wrote functions for feature engineering of (Feature Selection)
 -- built and saved the processed dataset of feature_engineered_development
 -- generated relevant reports for feature engineering phase -> thereby completing phase 8
+
+27/10/26
+-- created functions for OHE and Freq Encoding.
+-- generated reports -> thereby completing phase 9

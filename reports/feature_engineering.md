@@ -1,4 +1,4 @@
-# Feature Engineering
+# Phase 8 — Feature Engineering
 
 ## Phase 8.1 — Time Features
 
@@ -558,3 +558,96 @@ The notebook successfully generated the development feature data and the diagnos
 The initial feature-selection review is complete. It identified a constant feature candidate (`V107`), near-constant and highly sparse variables requiring review, highly correlated numeric pairs, a set of mutual-information candidates, preliminary validation permutation-importance results, and missingness drift between training and validation.
 
 These outputs are evidence for future model decisions rather than a final selected feature list. `TransactionID` is excluded from predictors, while other exclusions remain provisional except where a documented downstream decision is made. The final test partition remains untouched for feature-selection decisions.
+
+
+---
+---
+
+# Phase 9 — Categorical Encoding
+
+**Status:** Implementation, unit-test validation, and notebook validation complete.
+
+### Objective
+
+Convert categorical predictors into numerical representations suitable for downstream machine-learning models. The encoding strategy deliberately distinguishes low-cardinality categories from high-cardinality categories and handles missing and previously unseen values.
+
+### Encoding strategy
+
+Categorical columns were identified using the training partition, with a configured cardinality threshold of 20 distinct non-missing values.
+
+| Encoding method | Number of input columns | Intended use |
+|---|---:|---|
+| One-hot encoding | 27 | Low-cardinality categorical variables |
+| Frequency encoding | 16 | High-cardinality categorical variables |
+| **Total** | **43** | Categorical input columns |
+
+The encoding plan is based on training-set cardinality, not validation categories.
+
+Low-cardinality fields include `ProductCD`, `DeviceType`, `card4`, `card6`, `time_bucket`, `amount_bucket`, and several identity and match-related fields.
+
+High-cardinality fields include `card1`, `card2`, `card3`, `card5`, address fields, email domains, `DeviceInfo`, and selected categorical combinations such as `card1_addr1`, `card1_product`, and `card1_email_domain`.
+
+Numeric-coded identifiers such as card and address fields are treated as categorical variables rather than naturally continuous measurements.
+
+### Implementation
+
+The implementation is contained in `src/data/categorical_encoding.py`.
+
+The module provides:
+
+- `infer_categorical_columns()` to create a training-derived encoding plan.
+- `CategoryStringifier` to normalize category values and represent missing values explicitly for one-hot encoding.
+- `TrainFrequencyEncoder` to learn category frequencies from the fitted training data.
+- `build_categorical_encoder()` to combine the two encoding methods in a reusable scikit-learn `ColumnTransformer`.
+
+For one-hot encoding, `OneHotEncoder(handle_unknown="ignore")` allows validation categories not observed during training to be transformed without an error. An unseen category produces no active one-hot indicator for that variable.
+
+For frequency encoding, each observed category receives its frequency calculated from training rows only. Missing values are treated as an explicit category. A category unseen during training receives a frequency of zero during transformation.
+
+The encoder is fitted on the training partition and then used unchanged on validation. Validation data does not determine the encoding plan, one-hot vocabulary, or frequency mappings.
+
+### Leakage prevention and scope
+
+- `TransactionID` is excluded from categorical predictors and retained separately for traceability.
+- `isFraud` is excluded from all encoding inputs.
+- No target encoding or fraud-rate mapping is calculated.
+- The final test period is not used to fit or select the categorical encoding.
+- Existing Phase 8 past-only frequency and historical behavioral features remain separate from the static, training-fitted frequency encoder implemented here.
+- Numerical predictors are intentionally excluded from the categorical-only encoded matrix; their handling belongs to subsequent preprocessing and modeling phases.
+
+Target encoding was not implemented because it is optional in the project outline and requires additional leakage-safe training and cross-validation logic.
+
+### Validation results
+
+The focused categorical-encoding tests passed, and the full project suite was executed:
+
+```powershell
+pytest -q
+```
+
+**Result:** `93 passed in 2.45s`.
+
+The notebook `notebooks/05_feature_engineering.ipynb` generated the encoding plan, the encoding summary, and the encoded feature-name report. The same fitted encoder was applied to training and validation.
+
+| Split | Rows | Encoded categorical columns | Sparse output |
+|---|---:|---:|---|
+| Training | 413,378 | 112 | Yes |
+| Validation | 88,581 | 112 | Yes |
+
+The output dimensions confirm that both splits have the same encoded feature space. The sparse representation is appropriate for the one-hot expansion and avoids unnecessarily storing the encoded matrix as a dense array.
+
+### Generated deliverables
+
+The notebook saved the following reports:
+
+- `reports/categorical_encoding_plan.csv`
+- `reports/categorical_encoding_summary.csv`
+- `reports/categorical_encoded_feature_names.csv`
+
+The fitted encoder and encoded matrices were kept as notebook objects; the large encoded matrices were not exported to CSV.
+
+### Phase 9 conclusion
+
+The categorical encoder passed its focused tests and the complete project test suite. The notebook successfully applied the training-fitted encoder to the training and validation partitions, producing 112 categorical output columns for each split.
+
+Phase 9 is complete for implementation and validation. The encoder is a reusable component for downstream model preprocessing; the complete numeric-plus-categorical model matrix and model-specific transformations will be assembled in subsequent phases.

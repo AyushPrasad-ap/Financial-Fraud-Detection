@@ -1,0 +1,3 @@
+Split,Rows,EncodedCategoricalColumns,IsSparseMatrix
+train,413378,112,True
+validation,88581,112,True
