@@ -58,3 +58,8 @@
 27/10/26
 -- created functions for OHE and Freq Encoding.
 -- generated reports -> thereby completing phase 9
+
+05/11/26
+-- created functions for numeric scaling. Built pipeline
+-- created tests to validate the functioning of numeric scaling
+-- generated reports -> thereby completing phase 10

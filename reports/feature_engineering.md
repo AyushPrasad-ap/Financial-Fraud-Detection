@@ -651,3 +651,107 @@ The fitted encoder and encoded matrices were kept as notebook objects; the large
 The categorical encoder passed its focused tests and the complete project test suite. The notebook successfully applied the training-fitted encoder to the training and validation partitions, producing 112 categorical output columns for each split.
 
 Phase 9 is complete for implementation and validation. The encoder is a reusable component for downstream model preprocessing; the complete numeric-plus-categorical model matrix and model-specific transformations will be assembled in subsequent phases.
+
+
+# Phase 10 — Scaling / Normalization
+
+**Status:** Implementation, unit-test validation, and scaled-versus-unscaled model comparison complete.
+
+### Objective
+
+Prepare continuous numerical predictors for algorithms sensitive to feature magnitudes while preserving unscaled numerical inputs for tree-based algorithms.
+
+The phase follows the project guideline: scaling is applied where appropriate rather than indiscriminately across every model or feature.
+
+### Numeric feature identification
+
+Numeric predictors were identified using the training partition and the categorical column classification established in Phase 9.
+
+- Numeric-coded categorical variables such as `card1`, `card2`, and address fields were excluded from numeric scaling.
+- `TransactionID` and `isFraud` were excluded from the predictor matrix.
+- Numeric features with no observed training values were identified separately.
+- The scaling plan identified 429 numeric features eligible for preprocessing and zero all-missing numeric features.
+
+The resulting plan was saved to `reports/numeric_scaling_plan.csv`.
+
+### Preprocessing strategy
+
+The reusable implementation is provided in `src/data/numeric_scaling.py`.
+
+For scaling-sensitive models, the numeric preprocessing sequence is:
+
+1. Median imputation using training data.
+2. Standardization using `StandardScaler`, fitted on training data.
+
+For models that do not require scaling, median imputation is retained but standardization is skipped.
+
+The existing Phase 9 categorical encoded matrix is reused without scaling its categorical output. This preserves the one-hot and training-fitted frequency representations.
+
+The final numerical and categorical matrices are combined as sparse CSR matrices for the pilot comparison.
+
+### Model-specific scaling decisions
+
+| Model family | Numeric preprocessing |
+|---|---|
+| Logistic Regression | Median imputation + StandardScaler |
+| SVM | Standardized numerical features |
+| KNN | Standardized numerical features |
+| Decision Tree | Median imputation without standardization |
+| Random Forest | Generally no standardization |
+| Gradient Boosting | Generally no standardization |
+
+The implemented comparison focuses on Logistic Regression and Decision Tree to demonstrate the effect of scaling under the available project timeline. SVM and KNN were not separately benchmarked in this phase.
+
+### Leakage prevention
+
+- Numeric feature identification uses training data only.
+- Median imputation statistics are fitted on training rows.
+- StandardScaler mean and standard deviation are fitted on training rows.
+- Validation data is transformed using the already-fitted training preprocessors.
+- The final test partition is excluded from the experiment.
+- The target and transaction identifier are not included in the scaling inputs.
+- Categorical encodings from Phase 9 are reused rather than refitted using validation information.
+
+### Validation results
+
+The complete project test suite was executed:
+
+```powershell
+pytest -q
+```
+
+**Result:** `100 passed in 2.53s`.
+
+The notebook experiment used 15,000 training rows and 5,000 validation rows. The combined feature matrices contained 541 columns, consisting of 112 categorical encoded columns and 429 numerical columns.
+
+### Scaled versus unscaled comparison
+
+| Model | Numeric treatment | Average Precision | ROC-AUC |
+|---|---|---:|---:|
+| Logistic Regression | Unscaled | 0.082089 | 0.681142 |
+| Logistic Regression | StandardScaler | 0.321049 | 0.796650 |
+| Decision Tree | Unscaled | 0.167742 | 0.642340 |
+| Decision Tree | StandardScaler | 0.167742 | 0.642340 |
+
+The experiment demonstrates that scaling substantially improved the Logistic Regression pilot's validation results, while the Decision Tree produced identical results with both treatments.
+
+This is consistent with the different behavior of the two model families: Logistic Regression is sensitive to feature magnitudes and regularization, whereas ordinary decision-tree splits are generally invariant to monotonic feature scaling.
+
+The comparison is a reproducible pilot experiment, not a final model-selection result. It uses a subset of the chronological training and validation partitions and should not be directly compared with metrics from experiments using different sample sizes or model configurations.
+
+Class weighting has not been applied in this experiment; it will be investigated separately in Phase 11.
+
+### Generated deliverables
+
+The notebook `notebooks/05_feature_engineering.ipynb` generated:
+
+- `reports/numeric_scaling_plan.csv`
+- `reports/scaling_model_comparison.csv`
+
+The reusable preprocessing implementation is in `src/data/numeric_scaling.py`, with tests in `tests/test_numeric_scaling.py`.
+
+### Phase 10 conclusion
+
+The numeric preprocessing implementation passed the complete 100-test project suite. The pilot experiment demonstrated the benefit of standardization for Logistic Regression and the lack of a meaningful scaling effect for the tested Decision Tree.
+
+Phase 10 is complete for implementation and the planned model comparison. The final model-specific preprocessing pipelines will be assembled in Phase 13, using the appropriate scaling strategy for each model family.
