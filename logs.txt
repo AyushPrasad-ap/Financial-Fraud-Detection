@@ -71,3 +71,6 @@
 -- created model registry containing (5+1) models.
 -- tested and validated model experiments
 -- stored model experiment results and documented reports -> thereby completing phase 12
+-- created pipelines
+-- tested pipelines. all test passed.
+-- generated and documented reports -> thereby completing phase 13
