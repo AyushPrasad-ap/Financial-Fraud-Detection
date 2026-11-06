@@ -66,3 +66,8 @@
 -- wrote 2 approaches for handling class imbalance: undersampling & XGBoost
 -- tested the 2 approaches for imbalance handling. all test passed.
 -- generated reports and documented -> thereby completing phase 11
+
+06/11/26
+-- created model registry containing (5+1) models.
+-- tested and validated model experiments
+-- stored model experiment results and documented reports -> thereby completing phase 12
