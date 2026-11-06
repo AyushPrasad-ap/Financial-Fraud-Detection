@@ -1,0 +1,3 @@
+Split,Rows,LegitimateCount,FraudCount,FraudPercentage
+Training - original,15000,14468,532,3.546666666666667
+Validation - original,5000,4832,168,3.36

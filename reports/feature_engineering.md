@@ -755,3 +755,128 @@ The reusable preprocessing implementation is in `src/data/numeric_scaling.py`, w
 The numeric preprocessing implementation passed the complete 100-test project suite. The pilot experiment demonstrated the benefit of standardization for Logistic Regression and the lack of a meaningful scaling effect for the tested Decision Tree.
 
 Phase 10 is complete for implementation and the planned model comparison. The final model-specific preprocessing pipelines will be assembled in Phase 13, using the appropriate scaling strategy for each model family.
+
+# Phase 11 — Handling Class Imbalance
+
+**Status:** Implementation, unit-test validation, and imbalance experiments complete.
+
+### Objective
+
+Address the severe class imbalance in the IEEE-CIS Fraud Detection dataset, where fraudulent transactions represent approximately 3.5% of labeled observations.
+
+The objective is to investigate whether class weighting or training-only undersampling improves fraud detection performance compared with using the natural training distribution.
+
+Average Precision is the primary comparison metric, supported by ROC-AUC, precision, recall, and F1-score.
+
+### Original class distribution
+
+The notebook experiments used a reproducible training sample of 15,000 rows and a validation sample of 5,000 rows.
+
+| Split | Rows | Legitimate | Fraud | Fraud rate |
+|---|---:|---:|---:|---:|
+| Training | 15,000 | 14,468 | 532 | 3.5467% |
+| Validation | 5,000 | 4,832 | 168 | 3.3600% |
+
+The original validation distribution was retained throughout all experiments.
+
+### Strategies implemented
+
+**Experiment A — No special handling**
+
+The natural class distribution was retained as the reference strategy for Logistic Regression and Decision Tree.
+
+**Experiment B — Class weighting**
+
+`class_weight="balanced"` was tested for Logistic Regression and Decision Tree. This increases the relative penalty for misclassifying the minority class without removing legitimate transactions.
+
+**Experiment C — XGBoost class weighting**
+
+The negative-to-positive class ratio was calculated from training labels:
+
+```text
+scale_pos_weight = 27.1955
+```
+
+This value was supplied to the XGBoost classifier using `scale_pos_weight`.
+
+**Experiment D — Random undersampling**
+
+Random undersampling was performed exclusively on the training sample using a 1:1 majority-to-minority ratio.
+
+The resulting training dataset contained 1,064 transactions: 532 legitimate and 532 fraudulent. The validation dataset remained unchanged.
+
+**Experiment E — SMOTE**
+
+SMOTE was not implemented. Given the heterogeneous and high-dimensional feature representation, synthetic transactions may not reliably represent realistic financial transactions. Under the project timeline, the priority was to compare natural training, class weighting, and random undersampling.
+
+### Experimental results
+
+All experiments used the same training and validation samples established during the Phase 10 pilot.
+
+| Model | Strategy | Average Precision | ROC-AUC | Precision | Recall |
+|---|---|---:|---:|---:|---:|
+| XGBoost | `scale_pos_weight` | 0.344172 | 0.802643 | 0.210784 | 0.511905 |
+| Logistic Regression | No special handling | 0.321049 | 0.796650 | 0.558442 | 0.255952 |
+| Logistic Regression | Balanced class weights | 0.253936 | 0.755693 | 0.116751 | 0.547619 |
+| Decision Tree | Balanced class weights | 0.189422 | 0.716724 | 0.134884 | 0.517857 |
+| Logistic Regression | Random undersampling (1:1) | 0.172385 | 0.722209 | 0.070175 | 0.619048 |
+| Decision Tree | No special handling | 0.167742 | 0.642340 | 0.659091 | 0.172619 |
+| Decision Tree | Random undersampling (1:1) | 0.117754 | 0.730860 | 0.117008 | 0.577381 |
+
+Precision, recall, and F1 were calculated at the default threshold of 0.5. Average Precision and ROC-AUC evaluate the probability ranking over thresholds.
+
+### Key findings
+
+1. XGBoost with `scale_pos_weight` achieved the highest Average Precision (0.344172) and ROC-AUC (0.802643) among the tested strategies.
+2. Unweighted Logistic Regression achieved the second-highest Average Precision (0.321049) and the highest precision (0.558442) among these pilot experiments.
+3. Logistic Regression with balanced class weights increased recall from 0.255952 to 0.547619, but precision decreased from 0.558442 to 0.116751.
+4. Decision Tree class weighting improved Average Precision from 0.167742 to 0.189422 and increased recall.
+5. Random undersampling increased recall for both models but substantially reduced Average Precision. The reduction in legitimate training observations may have discarded useful information.
+
+### Interpretation and model-selection implications
+
+The pilot suggests that class weighting can improve the detection of minority-class transactions, but improvements in recall may involve substantial increases in false positives.
+
+XGBoost with `scale_pos_weight` is the most promising imbalance configuration from this experiment. Unweighted Logistic Regression remains an important reference because it demonstrated stronger precision and competitive Average Precision.
+
+Random undersampling is not prioritized for the subsequent main model experiments because its Average Precision was lower than the corresponding natural-distribution experiments.
+
+These findings are preliminary and must be re-evaluated with the larger development dataset and the temporal validation procedures in later phases. They do not establish a final model or threshold.
+
+### Leakage prevention
+
+- Training labels alone were used to calculate the class ratio.
+- Random undersampling was applied only to the training sample.
+- Validation retained its original class distribution.
+- The final test partition was not used in any imbalance experiment.
+- Any future resampling during cross-validation must occur inside the training fold only.
+
+### Validation results
+
+Focused imbalance tests:
+
+```text
+8 passed
+```
+
+Complete project test suite:
+
+```text
+108 passed
+```
+
+### Generated deliverables
+
+- `src/data/imbalance.py`
+- `tests/test_imbalance.py`
+- `reports/imbalance_class_distribution.csv`
+- `reports/imbalance_experiment_results.csv`
+- `notebooks/05_feature_engineering.ipynb`
+
+### Phase 11 conclusion
+
+Phase 11 successfully compared natural class distribution, balanced class weighting, XGBoost positive-class weighting, and random undersampling.
+
+XGBoost with `scale_pos_weight` produced the strongest Average Precision in the pilot, while unweighted Logistic Regression remained competitive. Undersampling was not selected as a preferred approach.
+
+Phase 11 is complete for implementation and pilot validation. Final imbalance-strategy selection will be revisited during full model experimentation and temporal evaluation.

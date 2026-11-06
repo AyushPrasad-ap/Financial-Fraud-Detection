@@ -63,3 +63,6 @@
 -- created functions for numeric scaling. Built pipeline
 -- created tests to validate the functioning of numeric scaling
 -- generated reports -> thereby completing phase 10
+-- wrote 2 approaches for handling class imbalance: undersampling & XGBoost
+-- tested the 2 approaches for imbalance handling. all test passed.
+-- generated reports and documented -> thereby completing phase 11
