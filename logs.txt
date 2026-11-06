@@ -74,3 +74,7 @@
 -- created pipelines
 -- tested pipelines. all test passed.
 -- generated and documented reports -> thereby completing phase 13
+-- created functions for temporal cross-validation with 4 folds.
+-- validated and tested temporal cv.
+-- stored results and performance of 4 diff models.
+-- generated reports -> thereby completing phase 14
