@@ -78,3 +78,11 @@
 -- validated and tested temporal cv.
 -- stored results and performance of 4 diff models.
 -- generated reports -> thereby completing phase 14
+
+07/11/26
+-- created functions for hyperparameter tuning.
+-- tested and validated hyperparameter tuning functions
+-- generated reports -> thereby completing phase 15
+
+08/11/26
+-- 
