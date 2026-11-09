@@ -91,3 +91,6 @@
 -- wrote functions for threshold optimization
 -- tested and validated threshold optimization functions
 -- generated reports and figure -> thereby completing phase 17
+-- created Error-analysis utilities
+-- tested and validated Error-analysis functions
+-- generated reports -> thereby completing phase 18

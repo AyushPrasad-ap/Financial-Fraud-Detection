@@ -1,0 +1,4 @@
+ModelScenario,Threshold,TruePositives,FalsePositives,TrueNegatives,FalseNegatives,TotalAlerts
+HistGradientBoosting_max_f1,0.21,1515,1062,84477,1527,2577
+HistGradientBoosting_fpr_1pct,0.25,1413,834,84705,1629,2247
+XGBoost_fpr_1pct,0.83,1250,775,84764,1792,2025
