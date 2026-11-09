@@ -88,3 +88,6 @@
 -- wrote functions for Evaluation metrics 
 -- tested and validated Evaluation metric functions
 -- generated reports -> thereby completing phase 16
+-- wrote functions for threshold optimization
+-- tested and validated threshold optimization functions
+-- generated reports and figure -> thereby completing phase 17
