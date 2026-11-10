@@ -20,7 +20,8 @@ dependencies = [
     "shap",
     "fastapi",
     "uvicorn",
-    "pytest"
+    "pytest",
+    "shap"
 ]
 
 [tool.pytest.ini_options]

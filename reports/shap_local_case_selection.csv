@@ -1,0 +1,5 @@
+TransactionID,TransactionDT,elapsed_day,isFraud,HistGradientBoosting_probability,XGBoost_probability,ExplanationCase
+3475473,12733930,147,1,0.99501091739023,0.96968484,High-confidence fraud
+3460732,12246468,141,0,0.9846023231971732,0.98543686,False positive
+3488003,13129001,151,1,0.2493126214354276,0.82067055,False negative
+3428661,11217748,129,0,0.2499568846642343,0.75589484,Borderline transaction
