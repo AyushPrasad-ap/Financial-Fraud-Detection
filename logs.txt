@@ -99,3 +99,7 @@
 -- created Model Explainability utilities
 -- tested and validated Model Explainability functions
 -- generated reports -> thereby completing phase 19
+
+17/11/26
+-- consolidated results for all 3 candidate models and selected HGB as our primary model.
+-- generated reports -> thereby completing phase 20

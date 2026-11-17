@@ -1,0 +1,7 @@
+Decision,SelectedValue,Reason
+Final model,HistGradientBoosting,"Highest temporal CV AP, strongest full-validation AP and ROC-AUC, best maximum-F1 result, better calibration, better daily top-100 metrics, and completed explainability."
+Primary threshold,0.21,Maximum validation F1 for HistGradientBoosting.
+Alternative threshold,0.25,Maximum recall among evaluated thresholds satisfying the illustrative FPR <= 1% constraint.
+Secondary model,XGBoost,"Strong temporal CV performance and a higher-recall alternative, but weaker full-validation precision, Average Precision and probability calibration."
+Reserve model,RandomForest,"Competitive temporal CV performance, but no equivalent full-validation, threshold, calibration or explainability evaluation was completed."
+Final test status,Not opened,The final chronological 15% must remain untouched until Phase 21.
