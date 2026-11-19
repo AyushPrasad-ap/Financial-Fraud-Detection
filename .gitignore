@@ -37,6 +37,11 @@ data/processed/*
 
 artifacts/*
 
+# Keep the final versioned model deliverables eligible for Git.
+!artifacts/fraud_model.joblib
+!artifacts/model_metadata.json
+!artifacts/threshold_config.json
+
 # ============================================================
 # Environment / secrets
 # ============================================================

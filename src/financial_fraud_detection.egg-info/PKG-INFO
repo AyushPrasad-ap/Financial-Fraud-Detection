@@ -6,6 +6,7 @@ Requires-Python: <3.13,>=3.12
 Requires-Dist: numpy
 Requires-Dist: pandas
 Requires-Dist: scikit-learn
+Requires-Dist: joblib
 Requires-Dist: matplotlib
 Requires-Dist: seaborn
 Requires-Dist: jupyter
