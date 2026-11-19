@@ -1,0 +1,23 @@
+{
+    "alternative_threshold": {
+        "active": false,
+        "strategy": "Maximum recall subject to the illustrative false-positive-rate limit of 1%.",
+        "value": 0.25
+    },
+    "class_mapping": {
+        "0": "Legitimate",
+        "1": "Fraud"
+    },
+    "decision_rule": "Predict fraud if positive-class probability is greater than or equal to 0.21.",
+    "model_name": "HistGradientBoosting",
+    "model_version": "1.0.0",
+    "selection_metrics": {
+        "f1": 0.5392418579818473,
+        "false_positive_rate": 0.012415389471469154,
+        "precision": 0.5878928987194412,
+        "recall": 0.4980276134122288
+    },
+    "selection_source": "Phase 17 validation data",
+    "threshold": 0.21,
+    "threshold_strategy": "Maximum validation F1"
+}

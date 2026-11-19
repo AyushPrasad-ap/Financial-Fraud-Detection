@@ -107,3 +107,8 @@
 18/11/26
 -- performed the final unseen test and recorded the results
 -- generated reports -> thereby completing phase 21
+
+19/11/26
+-- wrote functions for model persistence
+-- tested and validated model persistence functions
+-- saved the MODEL artifacts & generated reports -> thereby completing phase 22
