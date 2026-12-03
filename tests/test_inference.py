@@ -231,6 +231,34 @@ def test_pydantic_validation():
     assert isinstance(float_card1.card1, int)
 
 
+# Explicitly test invalid numerical inputs
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("TransactionDT", np.inf),
+        ("TransactionAmt", np.nan),
+        ("TransactionAmt", "not-a-number"),
+    ],
+)
+def test_pydantic_rejects_invalid_numeric_values(field, value):
+
+    payload_model = build_transaction_payload_model(
+        ["TransactionDT", "TransactionAmt"],
+        {"TransactionDT", "TransactionAmt"},
+    )
+
+    payload = {
+        "TransactionID": 10,
+        "TransactionDT": 123,
+        "TransactionAmt": 12.5,
+    }
+
+    payload[field] = value
+
+    with pytest.raises(ValidationError):
+        payload_model.model_validate(payload)
+
+
 class FakePreprocessor:
     def __init__(self, feature_columns, numeric_columns):
         self.feature_names_in_ = np.asarray(
@@ -272,7 +300,19 @@ class FakeModel:
         )
 
 
-def test_inference_engine_end_to_end(monkeypatch):
+@pytest.mark.parametrize(
+    ("probability", "expected_decision"),
+    [
+        (0.209999, "PASS"),
+        (0.21, "FLAG"),
+        (0.210001, "FLAG"),
+    ],
+)
+def test_inference_engine_end_to_end(
+    monkeypatch,
+    probability,
+    expected_decision,
+):
 
     raw_columns = list(inference.HISTORY_SOURCE_COLUMNS) + ["ProductCD", "C1"]
 
@@ -285,6 +325,7 @@ def test_inference_engine_end_to_end(monkeypatch):
             "TransactionAmt",
             "C1",
         },
+        probability=probability,
     )
 
     metadata = {
@@ -331,11 +372,69 @@ def test_inference_engine_end_to_end(monkeypatch):
     assert fake_model.last_input["card1_product"].iloc[0] == "1001::W"  # type: ignore
 
     assert result["transaction_id"] == 123
-    assert result["fraud_probability"] == pytest.approx(0.8)
-    assert result["decision"] == "FLAG"
+    assert result["fraud_probability"] == pytest.approx(probability)
+    assert result["decision"] == expected_decision
     assert result["model_version"] == "1.0.0"
 
     assert list(fake_model.last_input.columns) == feature_columns  # type: ignore
+    assert len(engine.history._pending_rows) == 1
+
+
+def test_inference_accepts_missing_optional_features(monkeypatch):
+
+    raw_columns = list(inference.HISTORY_SOURCE_COLUMNS) + ["ProductCD", "C1"]
+
+    feature_columns = raw_columns + PHASE8_FEATURE_COLUMNS
+
+    fake_model = FakeModel(
+        feature_columns,
+        {"TransactionDT", "TransactionAmt", "C1"},
+        probability=0.1,
+    )
+
+    metadata = {
+        "model_version": "1.0.0",
+        "features": feature_columns,
+    }
+
+    threshold = {
+        "model_version": "1.0.0",
+        "threshold": 0.21,
+    }
+
+    monkeypatch.setattr(
+        inference,
+        "load_model_artifacts",
+        lambda *args, **kwargs: (
+            fake_model,
+            metadata,
+            threshold,
+        ),
+    )
+
+    engine = FraudInferenceEngine("unused")
+
+    # Only mandatory transaction fields are supplied.
+    result = engine.predict(
+        {
+            "TransactionID": 124,
+            "TransactionDT": 1000,
+        }
+    )
+
+    assert result["transaction_id"] == 124
+    assert result["decision"] == "PASS"
+
+    # Optional inputs should be represented as missing.
+    assert pd.isna(
+        fake_model.last_input["TransactionAmt"].iloc[0]  # type: ignore
+    )
+
+    assert (
+        fake_model.last_input["card1_addr1"].iloc[0]  # type: ignore
+        == "<MISSING>::<MISSING>"
+    )
+
     assert len(engine.history._pending_rows) == 1
 
 

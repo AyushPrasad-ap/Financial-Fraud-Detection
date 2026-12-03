@@ -123,6 +123,32 @@ def test_predict_rejects_empty_payload(client: TestClient):
     assert response.json()["detail"]
 
 
+def test_predict_rejects_wrong_datatype(client: TestClient):
+
+    response = client.post(
+        "/predict",
+        json={
+            "TransactionID": 123456,
+            "TransactionDT": "not-a-number",
+        },
+    )
+
+    assert response.status_code == 422
+
+
+def test_predict_rejects_invalid_numeric_value(client: TestClient):
+
+    response = client.post(
+        "/predict",
+        json={
+            "TransactionID": 123456,
+            "TransactionDT": -1,
+        },
+    )
+
+    assert response.status_code == 422
+
+
 def test_predict_rejects_unknown_fields(client: TestClient):
 
     response = client.post(
