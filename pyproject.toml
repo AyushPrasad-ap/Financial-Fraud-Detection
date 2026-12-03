@@ -19,10 +19,16 @@ dependencies = [
     "ipykernel",
     "xgboost",
     "shap",
+
     "fastapi",
+    "starlette>=1.7.0,<2.0.0",
     "uvicorn",
+
     "pytest",
     "pydantic>=2.0,<3.0",
+
+    "httpx",
+    "httpx2>=2.0.0",
 ]
 
 [tool.pytest.ini_options]

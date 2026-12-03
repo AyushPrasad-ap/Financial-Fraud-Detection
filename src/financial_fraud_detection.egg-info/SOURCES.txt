@@ -18,11 +18,13 @@ src/fraud_detection/error_analysis.py
 src/fraud_detection/evaluation.py
 src/fraud_detection/explainability.py
 src/fraud_detection/hyperparameter_tuning.py
+src/fraud_detection/inference.py
 src/fraud_detection/model_experiments.py
 src/fraud_detection/persistence.py
 src/fraud_detection/pipelines.py
 src/fraud_detection/temporal_cv.py
 src/fraud_detection/threshold_optimization.py
+tests/test_api.py
 tests/test_categorical_encoding.py
 tests/test_cleaning.py
 tests/test_error_analysis.py
@@ -32,6 +34,7 @@ tests/test_feature_engineering.py
 tests/test_feature_selection.py
 tests/test_hyperparameter_tuning.py
 tests/test_imbalance.py
+tests/test_inference.py
 tests/test_model_experiments.py
 tests/test_numeric_scaling.py
 tests/test_persistence.py

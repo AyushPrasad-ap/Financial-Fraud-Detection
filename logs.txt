@@ -119,3 +119,8 @@
 
 24/11/26
 -- generated reports for inference pipeline -> thereby completing phase 23
+
+03/12/26
+-- created and tested 3 api endpoints
+-- generated report -> thereby completing phase 24
+

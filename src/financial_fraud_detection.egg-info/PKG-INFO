@@ -14,5 +14,9 @@ Requires-Dist: ipykernel
 Requires-Dist: xgboost
 Requires-Dist: shap
 Requires-Dist: fastapi
+Requires-Dist: starlette<2.0.0,>=1.7.0
 Requires-Dist: uvicorn
 Requires-Dist: pytest
+Requires-Dist: pydantic<3.0,>=2.0
+Requires-Dist: httpx
+Requires-Dist: httpx2>=2.0.0
