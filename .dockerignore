@@ -1,0 +1,52 @@
+
+# Git
+.git/
+.gitignore
+
+# Virtual environments
+.venv/
+venv/
+env/
+**/.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+.ipython/
+
+# Datasets
+data/
+
+# Experiments and reports
+notebooks/
+reports/
+tests/
+docs/
+
+# Logs
+logs.txt
+
+# Environment secrets
+.env
+.env.*
+
+# Editor and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Archive files
+*.zip
+*.rar
+*.7z
+
+# Temporary files
+*.tmp
+*.bak

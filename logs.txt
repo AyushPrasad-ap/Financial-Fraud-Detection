@@ -125,3 +125,6 @@
 -- generated report -> thereby completing phase 24
 -- added onlyfew test cases, as i have already done comprehensive unit testing in each phase
 -- generated testing report -> thereby completing phase 25
+-- created the docker image.
+-- tested the apis inside the running container. everthing works
+-- generated the docker report -> thereby completing phase 26
