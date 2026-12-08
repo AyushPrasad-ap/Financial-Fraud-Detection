@@ -138,4 +138,6 @@
 -- created render config file
 -- deployed the project on render. success. 
 -- created the deployment report -> thereby completeing phase 28
+-- added the documentation for monitoring design -> thereby completing phase 29
+
 
