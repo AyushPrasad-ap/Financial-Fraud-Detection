@@ -1,0 +1,27 @@
+
+services:
+  - type: web
+    name: financial-fraud-detection-api
+
+    runtime: docker
+    plan: free
+    region: singapore
+
+    branch: main
+
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+
+    healthCheckPath: /health
+
+    # Deploy only after GitHub Actions checks pass.
+    autoDeployTrigger: checksPass
+
+    envVars:
+      # Do not upload or require the Kaggle development dataset.
+      - key: FRAUD_HISTORY_MODE
+        value: cold
+
+      # Render's default web-service port.
+      - key: PORT
+        value: "10000"

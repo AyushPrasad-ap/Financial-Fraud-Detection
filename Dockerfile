@@ -40,8 +40,7 @@ RUN mkdir -p /app/data/processed \
 
 USER appuser
 
-# FastAPI port.
-EXPOSE 8000
+# Local Docker uses 8000; Render provides PORT=10000.
+EXPOSE 8000 10000
 
-# Start the production API.
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

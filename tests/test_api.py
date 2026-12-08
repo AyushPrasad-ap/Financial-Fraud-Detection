@@ -22,6 +22,7 @@ class FakeTransactionPayload(BaseModel):
 class FakeInferenceEngine:
     model_version = "1.0.0"
     threshold = 0.21
+    history_mode = "development_warm_start"
 
     metadata = {  # noqa: RUF012
         "model_name": "HistGradientBoosting",
@@ -214,6 +215,7 @@ def test_model_info_endpoint(client: TestClient):
         "model_version": "1.0.0",
         "training_date": "2026-11-19",
         "feature_schema_version": "ieee-cis-engineered-v1-test",
+        "history_mode": "development_warm_start",
     }
 
 
@@ -291,6 +293,8 @@ def test_runtime_loader_warm_starts_from_development_history(
         lambda artifacts_dir: fake_engine,
     )
 
+    monkeypatch.setenv("FRAUD_HISTORY_MODE", "warm")
+
     loaded = api.load_runtime_engine()
 
     assert loaded is fake_engine
@@ -300,3 +304,60 @@ def test_runtime_loader_warm_starts_from_development_history(
     assert set(loaded.history.columns) == set(  # type: ignore
         api.HISTORY_SOURCE_COLUMNS
     )
+
+    assert loaded.history_mode == "development_warm_start"  # type: ignore
+
+
+def test_runtime_loader_cold_starts_without_development_dataset(
+    tmp_path,
+    monkeypatch,
+):
+    from app import main as api
+
+    class ColdStartEngine:
+        metadata = {}
+
+        def __init__(self):
+            self.warm_start_called = False
+
+        def warm_start(self, history):
+            self.warm_start_called = True
+
+    fake_engine = ColdStartEngine()
+
+    monkeypatch.setenv("FRAUD_HISTORY_MODE", "cold")
+
+    monkeypatch.setattr(
+        api,
+        "DEVELOPMENT_HISTORY_PATH",
+        tmp_path / "not-present.csv",
+    )
+
+    monkeypatch.setattr(
+        api,
+        "FraudInferenceEngine",
+        lambda artifacts_dir: fake_engine,
+    )
+
+    loaded = api.load_runtime_engine()
+
+    assert loaded is fake_engine
+    assert loaded.history_mode == "cold_start"  # type: ignore
+    assert loaded.warm_start_called is False  # type: ignore
+
+
+def test_runtime_loader_rejects_unknown_history_mode(
+    monkeypatch,
+):
+    from app import main as api
+
+    monkeypatch.setenv(
+        "FRAUD_HISTORY_MODE",
+        "unknown",
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="FRAUD_HISTORY_MODE",
+    ):
+        api.load_runtime_engine()

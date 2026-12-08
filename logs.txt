@@ -132,4 +132,8 @@
 08/12/26
 -- updated pyproject.toml file to add Ruff as a development dependency and configure its linting rules.
 -- created the ci/cd workflow. tested the workflow steps manually. everthing is working.
--- 
+-- created cicd report -> thereby completeing phase 27
+-- added 2 more tests 
+-- updated dockerfile to expose "10000" pyproject
+-- created render config file
+

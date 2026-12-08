@@ -19,7 +19,10 @@ from fraud_detection.inference import (
     FraudInferenceEngine,
 )
 
+import logging
+
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+logger = logging.getLogger(__name__)
 
 
 def _configured_path(environment_variable: str, default: Path) -> Path:
@@ -69,6 +72,10 @@ class ModelInfoResponse(BaseModel):
     model_version: str
     training_date: str
     feature_schema_version: str
+    history_mode: Literal[
+        "development_warm_start",
+        "cold_start",
+    ]
 
 
 # ---------------------------------------------------------
@@ -77,15 +84,60 @@ class ModelInfoResponse(BaseModel):
 
 
 def load_runtime_engine() -> FraudInferenceEngine:
-    """Load the persisted engine and initialize past-only history."""
+    """Load the persisted engine and initialize the selected history mode.
+
+    warm:
+        Loads the private development-history CSV.
+        Preserves the locally validated inference configuration.
+
+    cold:
+        Starts without the development CSV.
+        Accumulates only transactions received by this process.
+        Intended only for the public portfolio demonstration.
+    """
+
+    history_mode = (
+        os.getenv(
+            "FRAUD_HISTORY_MODE",
+            "warm",
+        )
+        .strip()
+        .lower()
+    )
+
+    if history_mode not in {"warm", "cold"}:
+        raise ValueError("FRAUD_HISTORY_MODE must be either 'warm' or 'cold'.")
+
+    engine = FraudInferenceEngine(artifacts_dir=ARTIFACTS_DIR)
+
+    # -------------------------------------------------
+    # Cold-start mode: public deployment
+    # -------------------------------------------------
+
+    if history_mode == "cold":
+        engine.history_mode = "cold_start"  # type: ignore
+
+        logger.warning(
+            "Starting in COLD-START demo mode. "
+            "No IEEE-CIS development history is loaded. "
+            "Initial historical features will be empty. "
+            "This mode does not reproduce Phase 23's "
+            "development-warmed inference state."
+        )
+
+        return engine
+
+    # -------------------------------------------------
+    # Warm-start mode: existing local configuration
+    # -------------------------------------------------
 
     if not DEVELOPMENT_HISTORY_PATH.is_file():
         raise FileNotFoundError(
-            "Development history file is required to initialize inference: "
-            f"{DEVELOPMENT_HISTORY_PATH}"
+            "Development history file is required in warm mode: "
+            f"{DEVELOPMENT_HISTORY_PATH}. "
+            "Set FRAUD_HISTORY_MODE=cold only for the "
+            "explicitly limited public demo."
         )
-
-    engine = FraudInferenceEngine(artifacts_dir=ARTIFACTS_DIR)
 
     history = pd.read_csv(
         DEVELOPMENT_HISTORY_PATH,
@@ -100,11 +152,14 @@ def load_runtime_engine() -> FraudInferenceEngine:
 
     if expected_rows is not None and len(history) != int(expected_rows):
         raise ValueError(
-            "Development history row count does not match model metadata: "
+            "Development history row count does not match "
+            "model metadata: "
             f"expected {expected_rows}, found {len(history)}."
         )
 
     engine.warm_start(history)
+
+    engine.history_mode = "development_warm_start"  # type: ignore
 
     return engine
 
@@ -170,10 +225,17 @@ def _model_info(engine: Any) -> ModelInfoResponse:
             detail="Feature schema version is missing from model metadata.",
         )
 
+    history_mode = getattr(
+        engine,
+        "history_mode",
+        "development_warm_start",
+    )
+
     return ModelInfoResponse(
         model_version=str(engine.model_version),
         training_date=training_date,
         feature_schema_version=str(feature_schema_version),
+        history_mode=history_mode,  # type: ignore
     )
 
 
@@ -269,10 +331,7 @@ def create_app(
         except ValueError as exc:
             message = str(exc).lower()
 
-            if (
-                "out-of-order transaction" in message
-                or "must be later than the latest" in message
-            ):
+            if "out-of-order transaction" in message or "must be later than the latest" in message:
                 raise HTTPException(
                     status_code=409,
                     detail=("Transactions must be submitted in chronological order."),
