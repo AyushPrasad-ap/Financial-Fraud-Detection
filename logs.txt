@@ -139,5 +139,7 @@
 -- deployed the project on render. success. 
 -- created the deployment report -> thereby completeing phase 28
 -- added the documentation for monitoring design -> thereby completing phase 29
+-- Added a comprehensive readme file -> thereby completeing final phase 30
 
+-- PROJECT COMPLETED
 
