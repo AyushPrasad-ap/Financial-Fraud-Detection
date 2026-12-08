@@ -128,3 +128,8 @@
 -- created the docker image.
 -- tested the apis inside the running container. everthing works
 -- generated the docker report -> thereby completing phase 26
+
+08/12/26
+-- updated pyproject.toml file to add Ruff as a development dependency and configure its linting rules.
+-- created the ci/cd workflow. tested the workflow steps manually. everthing is working.
+-- 

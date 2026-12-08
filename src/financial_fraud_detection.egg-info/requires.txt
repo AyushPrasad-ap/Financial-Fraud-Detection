@@ -15,3 +15,6 @@ pytest
 pydantic<3.0,>=2.0
 httpx
 httpx2>=2.0.0
+
+[dev]
+ruff==0.17.6

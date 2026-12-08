@@ -1,0 +1,105 @@
+
+name: Financial Fraud Detection CI
+
+# Trigger the pipeline on changes to main,
+# pull requests targeting main, or manual execution.
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+# Minimum permissions required.
+permissions:
+  contents: read
+
+# Cancel older runs for the same branch/PR.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+
+  quality-and-docker:
+
+    name: Lint, Test and Build Docker
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 45
+
+    steps:
+
+      # ------------------------------------------------
+      # ⭐1. Checkout repository
+      # ------------------------------------------------
+
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      # ------------------------------------------------
+      # ⭐2. Set up Python
+      # ------------------------------------------------
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      # ------------------------------------------------
+      # ⭐3. Upgrade pip
+      # ------------------------------------------------
+
+      - name: Upgrade pip
+        run: python -m pip install --upgrade pip
+
+      # ------------------------------------------------
+      # ⭐4. Install project and development dependencies
+      # ------------------------------------------------
+
+      - name: Install project dependencies
+        run: python -m pip install -e ".[dev]"
+
+      # ------------------------------------------------
+      # ⭐5. Lint Python source code
+      # ------------------------------------------------
+
+      - name: Lint with Ruff
+        run: ruff check --output-format=github app src tests
+
+      # ------------------------------------------------
+      # ⭐6. Run complete test suite
+      # ------------------------------------------------
+
+      - name: Run Pytest suite
+        run: python -m pytest -q
+
+      # ------------------------------------------------
+      # ⭐7. Verify Docker build inputs
+      # ------------------------------------------------
+
+      - name: Verify Docker build inputs
+        run: |
+          test -s Dockerfile
+          test -s requirements-docker.txt
+          test -s app/main.py
+          test -s artifacts/fraud_model.joblib
+          test -s artifacts/model_metadata.json
+          test -s artifacts/threshold_config.json
+
+      # ------------------------------------------------
+      # ⭐8. Build Docker image
+      # ------------------------------------------------
+
+      - name: Build Docker image
+        run: |
+          docker build \
+            --tag financial-fraud-detection:${GITHUB_SHA} \
+            .

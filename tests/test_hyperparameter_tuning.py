@@ -1,7 +1,6 @@
 import numpy as np
 import pytest
 from sklearn.base import clone
-from sklearn.utils.validation import check_is_fitted
 
 from fraud_detection.hyperparameter_tuning import (
     FoldAwareXGBClassifier,
@@ -56,7 +55,6 @@ def test_xgb_returns_valid_probabilities():
 
     rng = np.random.default_rng(42)
     X = rng.normal(size=(40, 3))
-    y = np.array([0] * 32 + [1] * 8)
 
     model = FoldAwareXGBClassifier(
         n_estimators=3,

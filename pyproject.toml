@@ -31,6 +31,26 @@ dependencies = [
     "httpx2>=2.0.0",
 ]
 
+[project.optional-dependencies]
+dev = [
+    "ruff==0.17.6",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = [
+    "src/financial_fraud_detection.egg-info",
+]
+
+[tool.ruff.lint]
+select = [
+    "E4",
+    "E7",
+    "E9",
+    "F",
+]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
