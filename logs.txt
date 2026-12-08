@@ -136,4 +136,6 @@
 -- added 2 more tests 
 -- updated dockerfile to expose "10000" pyproject
 -- created render config file
+-- deployed the project on render. success. 
+-- created the deployment report -> thereby completeing phase 28
 
